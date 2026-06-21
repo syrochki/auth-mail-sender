@@ -13,7 +13,6 @@ from pydantic import (
 
 
 class Settings(BaseSettings):
-
     # api
 
     APP_NAME: str = ""

@@ -5,7 +5,7 @@ from fastapi_users.db import SQLAlchemyUserDatabase
 from fastapi_users import FastAPIUsers
 from fastapi_users.password import PasswordHelper
 
-from pwdlib import PasswordHash, exceptions
+from pwdlib import PasswordHash
 from pwdlib.hashers.bcrypt import BcryptHasher
 
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -23,7 +23,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     try:
         yield
     finally:
-
         # FastStream broker
         await main.broker.stop()
 

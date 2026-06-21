@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
 )
 from sqlalchemy.orm import Mapped, DeclarativeBase, mapped_column
-from sqlalchemy import Integer, func, TIMESTAMP
+from sqlalchemy import func, TIMESTAMP
 from datetime import datetime
 
 from typing import Annotated

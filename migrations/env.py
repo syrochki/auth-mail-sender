@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
 
 from app.infra.db.database import Base
-from app.users.models import User, Role
 from app.core.config import database_url
 
 # this is the Alembic Config object, which provides

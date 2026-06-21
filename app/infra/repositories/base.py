@@ -6,7 +6,7 @@ from loguru import logger
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.future import select
-from sqlalchemy import update as sa_update, delete as sa_delete, func
+from sqlalchemy import update as sa_update, delete as sa_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from typing import Sequence

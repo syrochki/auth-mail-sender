@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 from app.users.auth import auth_backend
 from app.users.schemas import UserCreate, UserRead
