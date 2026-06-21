@@ -1,0 +1,1 @@
+# Auth Mail Sender application on python
