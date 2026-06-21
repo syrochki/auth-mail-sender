@@ -1,0 +1,137 @@
+from pydantic import BaseModel
+
+from app.infra.db.database import Base
+
+from loguru import logger
+
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.future import select
+from sqlalchemy import update as sa_update, delete as sa_delete, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from typing import Sequence
+
+
+class BaseRepository[M: Base, S: BaseModel]:
+    model: type[M]
+
+    def __init__(self, session: AsyncSession):
+        self._session = session
+        if self.model is None:
+            raise ValueError("Модель должна быть указана в дочернем классе")
+
+    async def create(self, values: S) -> M | None:
+        values_dict = values.model_dump(exclude_unset=True)
+        logger.info(
+            f"Создание записи {self.model.__name__} с параметрами: {values_dict}"
+        )
+        try:
+            new_instanse = self.model(**values_dict)
+            self._session.add(new_instanse)
+            logger.info(f"Запись {self.model.__name__} успешно добавлена")
+            await self._session.flush()
+            return new_instanse
+
+        except SQLAlchemyError as e:
+            logger.error(f"Ошибка создания записи: {e}")
+            raise
+
+    async def get_many(self, filters: S | None = None) -> Sequence[M]:  #
+        filters_dict = filters.model_dump(exclude_unset=True) if filters else {}
+        logger.info(f"Поиск записей {self.model.__name__} по фильтрам: {filters_dict}")
+        try:
+            query = select(self.model).filter_by(**filters_dict)
+            result = await self._session.execute(query)
+            records = result.scalars().all()
+            logger.info(f"Найдено {len(records)} записей")
+            return records
+
+        except SQLAlchemyError as e:
+            logger.error(f"Ошибка при поиске записей по фильтрам {filters_dict}: {e}")
+            raise
+
+    async def get_one_or_none_by_id(self, data_id: int) -> M | None:
+        try:
+            query = select(self.model).filter_by(id=data_id)
+            result = await self._session.execute(query)
+            record = result.scalar_one_or_none()
+            log_message = f"Запись {self.model.__name__} c ID {data_id} {'найдена' if record else 'не найдена'}"
+            logger.info(log_message)
+            return record
+
+        except SQLAlchemyError as e:
+            logger.error(f"Ошибка при поиске записи с ID {data_id}: {e}")
+            raise
+
+    async def get_one_or_none(self, filters: S) -> M | None:
+        filters_dict = filters.model_dump(exclude_unset=True)
+        try:
+            query = select(self.model).filter_by(**filters_dict)
+            result = await self._session.execute(query)
+            record = result.scalar_one_or_none()
+            log_message = f"Запись {'найдена' if record else 'не найдена'} по фильтрам: {filters_dict}"
+            logger.info(log_message)
+            return record
+
+        except SQLAlchemyError as e:
+            logger.error(f"Ошибка при поиске записи по фильтрам {filters_dict}: {e}")
+            raise
+
+    # Невозможно из-за отсутствия id в Base модели, решение в процессе!
+
+    # async def count(self, filters: S | None = None) -> int | None:
+    #     filters_dict = filters.model_dump(exclude_unset=True) if filters else {}
+    #     logger.info(
+    #         f"Подсчёт количества записей {self.model.__name__} по фильтрам: {filters_dict}"
+    #     )
+    #     try:
+    #         query = select(func.count(self.model.id)).filter_by(**filters_dict)
+    #         result = await self._session.execute(query)
+    #         count = result.scalar()
+    #         logger.info(f"Найдено {count} записей")
+    #         return count
+
+    #     except SQLAlchemyError as e:
+    #         logger.error(f"Ошибка при подсчёте записей по фильтрам {filters_dict}: {e}")
+    #         raise
+
+    async def update(self, filters: S, values: S) -> int:
+        filters_dict = filters.model_dump(exclude_unset=True)
+        values_dict = values.model_dump(exclude_unset=True)
+        logger.info(
+            f"Обновление записей {self.model.__name__} по фильтрам: {filters_dict}, с параметрами: {values_dict}"
+        )
+        try:
+            query = (
+                sa_update(self.model)
+                .where(*[getattr(self.model, k) == v for k, v in filters_dict.items()])
+                .values(**values_dict)
+                .execution_options(synchronize_session="fetch")
+            )
+            result = await self._session.execute(query)
+            logger.info(f"Обновлено {result.rowcount} записей")
+            await self._session.flush()
+            return result.rowcount
+
+        except SQLAlchemyError as e:
+            logger.error(f"Ошибка при обновлении записей: {e}")
+            raise
+
+    async def delete(self, filters: S) -> int:
+        filters_dict = filters.model_dump(exclude_unset=True)
+        logger.info(
+            f"Удаление записей {self.model.__name__} по фильтрам: {filters_dict}"
+        )
+        if not filters_dict:
+            logger.error("Необходим минимум один фильтр для удаления")
+            raise ValueError("Необходим минимум один фильтр для удаления")
+        try:
+            query = sa_delete(self.model).filter_by(**filters_dict)
+            result = await self._session.execute(query)
+            logger.info(f"Удалено {result.rowcount} записей")
+            await self._session.flush()
+            return result.rowcount
+
+        except SQLAlchemyError as e:
+            logger.error(f"Ошибка удаления записей: {e}")
+            raise

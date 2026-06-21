@@ -1,0 +1,87 @@
+services:
+  api:
+    build:
+      dockerfile: ./Dockerfile
+      context: ./
+
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/api/v1/healthcheck/" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+    environment:
+      APP_NAME: AuthMailApp
+      ALGORITHM: HS256
+
+      POSTGRES_DB: postgres_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+
+      NATS_HOST: nats
+      NATS_PORT: 4222
+
+      SMTP_TLS: False
+      SMTP_SSL: False
+      SMTP_PORT: 1025
+      SMTP_HOST: maildev
+      SMTP_USER: mailtestapp@mail.com
+
+  nats:
+    image: nats:2.11-alpine
+    command: [ "nats-server", "--http_port", "8222" ]
+    ports:
+      - "4222:4222" # client
+      - "8222:8222" # healthcheck
+
+    healthcheck:
+      test: [ "CMD-SHELL", "wget --spider -q http://localhost:8222/healthz || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  maildev:
+    image: maildev/maildev
+    restart: always
+    environment:
+      - TZ=Europe/Minsk
+      - MAILDEV_WEB_PORT=1080
+      - MAILDEV_SMTP_PORT=1025
+    ports:
+      - "8080:1080"
+      - "1025:1025"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "1m"
+
+  postgres:
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: postgres_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d postgres_db" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

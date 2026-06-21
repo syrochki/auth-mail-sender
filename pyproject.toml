@@ -1,0 +1,37 @@
+[tool.poetry]
+name = "mailtestapp"
+version = "0.1.0"
+description = "test backend mail service"
+authors = ["syrochki <123834638+syrochki@users.noreply.github.com>"]
+license = "MIT"
+package-mode = false
+
+
+[tool.poetry.dependencies]
+python = ">=3.13, <4.0"
+fastapi = {extras = ["standard"], version = "^0.116.1"}
+pydantic = {extras = ["email"], version = "^2.11.7"}
+pydantic-settings = "^2.10.1"
+alembic = "^1.16.4"
+loguru = "^0.7.3"
+asyncpg = "^0.30.0"
+faststream = {extras = ["nats"], version = "^0.5.48"}
+fastapi-users = {extras = ["sqlalchemy"], version = "^14.0.1"}
+sqlalchemy = {extras = ["asyncio"], version = "^2.0.43"}
+aiosmtplib = "^4.0.1"
+
+
+[tool.poetry.group.dev.dependencies]
+mypy = "^1.17.1"
+black = "^25.1.0"
+
+
+[tool.mypy]
+strict = true
+exclude = ["venv", ".venv", "alembic"]
+plugins = ['pydantic.mypy']
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
